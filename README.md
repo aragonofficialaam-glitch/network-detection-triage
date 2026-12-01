@@ -1,0 +1,97 @@
+# Network Detection & Triage Pipeline
+
+**Suricata IDS · Wireshark · KQL detections · LLM-assisted alert triage (evaluated against baselines)**
+
+> **Status:** in progress (Dec 2026). Sensor, labeled dataset, KQL detections and triage evaluation are done. Microsoft Sentinel port and LLM security testing (OWASP LLM Top 10) are next.
+
+## What this project demonstrates
+
+- Building and tuning a network IDS sensor and validating alerts at packet level.
+- Writing behavior-based KQL detections for attacks that signatures missed.
+- Measuring whether an LLM actually helps L1 triage, using a labeled dataset and simple non-AI baselines, and documenting where it fails.
+
+## Architecture
+
+    Kali (attacker 10.10.10.6) ---> Ubuntu server 10.10.10.10
+                                    Suricata 8 (ET Open ~53k rules + custom rule)
+                                            | eve.json (alerts + flows)
+                +---------------------------+----------------------------+
+                v                           v                            v
+       Wireshark validation        KQL detections               LLM triage (Ollama, qwen2.5)
+       (5-tuple match)             (Azure Data Explorer;        on RTX 4060 host over an isolated
+                                    Sentinel port planned)      host-only network (firewall-scoped)
+
+## Lab and data
+
+- VirtualBox lab: Ubuntu sensor/server and Kali attacker on an isolated NAT network.
+- Suricata 8.0.8 with ET Open rules plus one custom rule (`sid 9000001`).
+- Two controlled attack rounds: nmap (SYN scan, service/OS detection, NSE), Nikto, Hydra SSH brute force, sqlmap user agent, path traversal.
+- Two rounds of *suspicious-looking but benign* admin traffic: IP-check services, DNS lookups of ngrok / transfer.sh / TeamViewer / Discord, PowerShell / Go / Python user agents.
+- ~20.6k alerts grouped into 322 (round, source, signature) cases. Balanced evaluation set: **92 cases (60 TP, 31 benign positive, 1 FP)**.
+- Ground truth comes from the lab design (known attacker host, known benign actions) and was manually reviewed.
+
+## Detection engineering (KQL)
+
+| ID | Detects | MITRE | Data source | Result |
+|---|---|---|---|---|
+| DET-01 | Port scan | T1046 | Flows | Found both scans (1,001 and ~65.8k distinct ports). ET Open alone only flagged 5 sensitive ports. |
+| DET-02 | SSH brute force | T1110 | Flows | Hydra: 23 completed SSH sessions in 39 s. No Suricata alert existed. `AvgPkts >= 10` separates it from nmap probes (3.3 packets per connection). |
+| DET-03 | Web vulnerability scanner | T1595.002 | Alerts | Both Nikto rounds detected by behavior (many distinct web signatures from one source), 0 benign matches. |
+
+**Tuning:** suppressed the server's own banner signature (`sid 2034636`) only for the lab server. It produced 10,338 of 16,530 alerts (63%) in round 1 and 0 in round 2, with no loss of real detections.
+
+**Detection gaps found:** no ET Open alert for the SSH brute force; the full SYN scan was only visible as 5 port-specific alerts; a manual SQL injection tautology appeared not to be flagged (pending confirmation); HTTPS browsing is invisible without TLS inspection.
+
+## LLM-assisted triage: evaluation
+
+Question asked for every alert: **escalate or close?** (positive = real attack)
+
+| Method | Precision | Recall | F1 | Missed attacks | False escalations |
+|---|---|---|---|---|---|
+| Escalate everything | 0.65 | 1.00 | 0.79 | 0 | 32 |
+| Rule: Suricata severity <= 2 | 0.78 | 0.87 | 0.82 | 8 | 15 |
+| qwen2.5:7b, prompt v1 | 0.93 | 0.85 | 0.89 | 9 | 4 |
+| **qwen2.5:7b, prompt v2 (SOC policy)** | **0.94** | **1.00** | **0.97** | **0** | **4** |
+| qwen2.5:3b, prompt v2 | 0.95 | 0.90 | 0.92 | 6 | 3 |
+
+**Pipeline design:** asset-inventory context, schema-constrained JSON output, output validation, invalid output defaults to *escalate* (fail-safe), alert data treated as untrusted input, and the model only **suggests**; the analyst decides.
+
+**Findings**
+
+- Prompt v1 normalized reconnaissance as "expected network diagnostics" and hallucinated facts (described SMB traffic that did not exist). This is OWASP LLM09 (misinformation).
+- Confidence was not calibrated: wrong answers had 0.85 to 0.95 confidence, so confidence cannot be used for auto-closing.
+- Prompt v2 fixed all 9 missed attacks with 0 regressions, but its explanations still contained factual errors. Verdicts are usable as suggestions; explanations must be verified.
+- The 3B model treated failed attempts (HTTP 404) as benign and missed 6 attacks. Model size matters for following a written policy.
+- In the first test the model wrapped JSON in markdown fences and used a 0 to 100 confidence scale, which is why output validation is mandatory (OWASP LLM05).
+
+**Limitations**
+
+- Prompt v2 was written after seeing v1's errors on the same set, so its score is optimistic.
+- In this dataset "traffic from a non-inventoried host" is almost equivalent to the label, so a one-line rule would score similarly. A holdout set with harder cases (compromised inventoried host, authorized scanner) is the next step.
+- Small single lab; only one FP case.
+
+## Lessons learned
+
+- In Suricata flow events, `timestamp` is the log time, not the connection start. The first version of DET-02 attributed nmap probes to Hydra, and an export window silently dropped the Hydra flows. Fixed by using `flow.start`.
+- `dcount()` is an estimate (it reported ~65.8k distinct ports, more than the 65,535 possible).
+- A failed attack is still a true positive; failure lowers severity, not the verdict.
+- Always validate the alert against the packet (5-tuple match in Wireshark).
+
+## Repository layout
+
+- `data/` labeled dataset (`labels.csv`), evaluation set, LLM input
+- `detections/` KQL detections DET-01..03
+- `evidence/` Wireshark and attack screenshots (public IP redacted)
+- `results/` LLM triage outputs and metrics
+- `scripts/` dataset building, triage, evaluation and comparison scripts
+
+## Roadmap
+
+- [ ] Port DET-01..03 to Microsoft Sentinel analytics rules (entity grouping to merge split time windows)
+- [ ] OWASP LLM Top 10 testing of the triage pipeline
+- [ ] Holdout evaluation with harder cases
+- [ ] Wireshark write-ups for the brute force and web scan
+- [ ] Cloud posture with Prowler on Azure
+
+---
+Built by Andres Aragon as part of a SOC analyst portfolio.
