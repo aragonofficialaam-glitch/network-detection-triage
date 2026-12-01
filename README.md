@@ -35,12 +35,12 @@
 | ID | Detects | MITRE | Data source | Result |
 |---|---|---|---|---|
 | DET-01 | Port scan | T1046 | Flows | Found both scans (1,001 and ~65.8k distinct ports). ET Open alone only flagged 5 sensitive ports. |
-| DET-02 | SSH brute force | T1110 | Flows | Hydra: 23 completed SSH sessions in 39 s. No Suricata alert existed. `AvgPkts >= 10` separates it from nmap probes (3.3 packets per connection). |
+| DET-02 | SSH brute force | T1110 | Flows | Hydra: 23 completed SSH sessions in 39 s. Suricata raised only 2 generic brute-force alerts without session context. `AvgPkts >= 10` separates it from nmap probes (3.3 packets per connection). |
 | DET-03 | Web vulnerability scanner | T1595.002 | Alerts | Both Nikto rounds detected by behavior (many distinct web signatures from one source), 0 benign matches. |
 
 **Tuning:** suppressed the server's own banner signature (`sid 2034636`) only for the lab server. It produced 10,338 of 16,530 alerts (63%) in round 1 and 0 in round 2, with no loss of real detections.
 
-**Detection gaps found:** no ET Open alert for the SSH brute force; the full SYN scan was only visible as 5 port-specific alerts; a manual SQL injection tautology appeared not to be flagged (pending confirmation); HTTPS browsing is invisible without TLS inspection.
+**Detection gaps found:** the SSH brute force produced only 2 generic ET Open alerts (no session count, duration or outcome); the full SYN scan was only visible as 5 port-specific alerts; a manual SQL injection tautology appeared not to be flagged (pending confirmation); HTTPS browsing is invisible without TLS inspection.
 
 ## LLM-assisted triage: evaluation
 
@@ -76,6 +76,7 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 - `dcount()` is an estimate (it reported ~65.8k distinct ports, more than the 65,535 possible).
 - A failed attack is still a true positive; failure lowers severity, not the verdict.
 - Always validate the alert against the packet (5-tuple match in Wireshark).
+- Verify every "no alert" claim with a query: an early version of this README stated that no signature fired for the brute force, and a targeted query found 2 ET Open brute-force alerts.
 
 ## Repository layout
 

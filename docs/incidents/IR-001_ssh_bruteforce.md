@@ -43,7 +43,7 @@ A non-inventoried internal host ran a password brute force against SSH on the la
 - Network and host evidence correlate to the second (first connection at 03:26:26 in both sources).
 - No successful authentication: zero "Accepted" entries, and the user "admin" does not exist.
 - The brute force was the last stage of a sequence from the same host (scan, then web scan, then credential attack), so the host should be treated as hostile.
-- No Suricata ET Open signature fired for this brute force; it was only caught by the behavior-based KQL detection.
+- Suricata ET Open raised only 2 generic brute-force alerts (LibSSH frequent connections) plus 18 SSH protocol anomalies right after the server penalty; the KQL detection added the context needed to triage it (23 sessions, size, duration and outcome).
 
 ## Recommendations
 1. Block or isolate 10.10.10.6 and identify who owns it (it is not in the inventory).
