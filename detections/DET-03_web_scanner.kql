@@ -1,0 +1,11 @@
+// DET-03 | Web vulnerability scanner: many DIFFERENT web signatures from one source | MITRE T1595.002
+SuricataEve
+| where event_type == "alert"
+| extend ts = todatetime(timestamp), sig = tostring(alert.signature), cat = tostring(alert.category)
+| where isnotempty(http) or tolong(dest_port) in (80, 443, 8080)
+| summarize Alerts = count(), DistinctSigs = dcount(sig),
+            TopCategories = make_set(cat, 5), SampleSigs = make_set(sig, 5),
+            FirstSeen = min(ts), LastSeen = max(ts)
+            by src_ip, dest_ip, Window = bin(ts, 10m)
+| where DistinctSigs >= 20
+| order by DistinctSigs desc

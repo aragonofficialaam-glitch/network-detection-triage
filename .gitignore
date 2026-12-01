@@ -1,0 +1,10 @@
+pcaps/
+export/
+*.pcap
+data/eve_full_*.json
+data/attack_window_*.json
+data/round2_*.json
+data/benign*_*.json
+data/tests_*.json
+results/run_*.log
+desktop.ini

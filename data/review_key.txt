@@ -1,0 +1,10 @@
+1) A013 TP - Traffic from/to attacker host (Kali) during attack window
+2) A312 BP - Legitimate user/admin activity generated in lab
+3) A043 TP - Traffic from/to attacker host (Kali) during attack window
+4) A318 BP - Legitimate user/admin activity generated in lab
+5) A298 BP - Legitimate user/admin activity generated in lab
+6) A130 TP - Traffic from/to attacker host (Kali) during attack window
+7) A301 BP - Legitimate user/admin activity generated in lab
+8) A156 TP - Traffic from/to attacker host (Kali) during attack window
+9) A122 TP - Traffic from/to attacker host (Kali) during attack window
+10) A309 BP - Legitimate user/admin activity generated in lab

@@ -1,0 +1,11 @@
+// DET-02 | SSH brute force: many COMPLETED SSH sessions from one source | MITRE T1110
+SuricataEve
+| where event_type == "flow" and tolong(dest_port) == 22
+| extend StartTime = todatetime(flow.start),
+         pkts = tolong(flow.pkts_toserver) + tolong(flow.pkts_toclient)
+| summarize Connections = count(), AvgPkts = round(avg(pkts), 1),
+            FirstSeen = min(StartTime), LastSeen = max(StartTime)
+            by src_ip, dest_ip, Window = bin(StartTime, 5m)
+| where Connections >= 10 and AvgPkts >= 10
+| extend DurationSec = datetime_diff('second', LastSeen, FirstSeen)
+| project Window, src_ip, dest_ip, Connections, DurationSec, AvgPkts

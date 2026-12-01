@@ -1,0 +1,11 @@
+// DET-01 | Port scan: one source touching many distinct ports on one host | MITRE T1046
+SuricataEve
+| where event_type == "flow"
+| extend StartTime = todatetime(flow.start), dport = tolong(dest_port)
+| summarize DistinctPorts = dcount(dport), Flows = count(),
+            FirstSeen = min(StartTime), LastSeen = max(StartTime)
+            by src_ip, dest_ip, Window = bin(StartTime, 10m)
+| where DistinctPorts >= 100
+| extend DurationSec = datetime_diff('second', LastSeen, FirstSeen)
+| project Window, src_ip, dest_ip, DistinctPorts, Flows, DurationSec
+| order by DistinctPorts desc
