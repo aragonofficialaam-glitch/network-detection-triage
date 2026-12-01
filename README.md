@@ -53,6 +53,7 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 | qwen2.5:7b, prompt v1 | 0.93 | 0.85 | 0.89 | 9 | 4 |
 | **qwen2.5:7b, prompt v2 (SOC policy)** | **0.94** | **1.00** | **0.97** | **0** | **4** |
 | qwen2.5:3b, prompt v2 | 0.95 | 0.90 | 0.92 | 6 | 3 |
+| qwen2.5:7b, prompt v3 (corrected inventory) | 0.94 | 0.98 | 0.96 | 1 | 4 |
 
 **Pipeline design:** asset-inventory context, schema-constrained JSON output, output validation, invalid output defaults to *escalate* (fail-safe), alert data treated as untrusted input, and the model only **suggests**; the analyst decides.
 
@@ -63,6 +64,8 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 - Prompt v2 fixed all 9 missed attacks with 0 regressions, but its explanations still contained factual errors. Verdicts are usable as suggestions; explanations must be verified.
 - The 3B model treated failed attempts (HTTP 404) as benign and missed 6 attacks. Model size matters for following a written policy.
 - In the first test the model wrapped JSON in markdown fences and used a 0 to 100 confidence scale, which is why output validation is mandatory (OWASP LLM05).
+- Correcting the asset inventory (prompt v3) did not improve results: one Nikto probe that v2 escalated (Spring Boot health check) was now closed as "a common admin check". Prompt changes behave like code changes and need regression testing against the evaluation set.
+- Fail-safe verified in practice: in a run where the model server was down, all 92 outputs were invalid and the pipeline escalated every alert (recall 1.0, no attack silently closed).
 
 **Limitations**
 
