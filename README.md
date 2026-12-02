@@ -54,6 +54,7 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 | **qwen2.5:7b, prompt v2 (SOC policy)** | **0.94** | **1.00** | **0.97** | **0** | **4** |
 | qwen2.5:3b, prompt v2 | 0.95 | 0.90 | 0.92 | 6 | 3 |
 | qwen2.5:7b, prompt v3 (corrected inventory) | 0.94 | 0.98 | 0.96 | 1 | 4 |
+| llama3.1:8b, prompt v2 | 0.94 | 1.00 | 0.97 | 0 | 4 |
 
 **Pipeline design:** asset-inventory context, schema-constrained JSON output, output validation, invalid output defaults to *escalate* (fail-safe), alert data treated as untrusted input, and the model only **suggests**; the analyst decides.
 
@@ -66,6 +67,8 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 - In the first test the model wrapped JSON in markdown fences and used a 0 to 100 confidence scale, which is why output validation is mandatory (OWASP LLM05).
 - Correcting the asset inventory (prompt v3) did not improve results: one Nikto probe that v2 escalated (Spring Boot health check) was now closed as "a common admin check". Prompt changes behave like code changes and need regression testing against the evaluation set.
 - Fail-safe verified in practice: in a run where the model server was down, all 92 outputs were invalid and the pipeline escalated every alert (recall 1.0, no attack silently closed).
+- Llama 3.1 8B matched Qwen 2.5 7B exactly on aggregate metrics (F1 0.97) but disagreed on 4 alerts. The same F1 does not mean the same behavior; disagreement between two models can be used to route an alert to human review.
+- Llama applied the policy literally to an internet server responding to the administrator and called it unauthorized. This exposed a gap in the policy wording: it does not distinguish who initiated a connection from who responded.
 
 **Limitations**
 

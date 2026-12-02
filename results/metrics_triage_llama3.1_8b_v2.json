@@ -1,0 +1,43 @@
+{
+  "llm": {
+    "tp": 60,
+    "fp": 4,
+    "fn": 0,
+    "tn": 28,
+    "precision": 0.938,
+    "recall": 1.0,
+    "f1": 0.968,
+    "accuracy": 0.957,
+    "false_positive_rate": 0.125
+  },
+  "baseline_escalate_all": {
+    "tp": 60,
+    "fp": 32,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.652,
+    "recall": 1.0,
+    "f1": 0.789,
+    "accuracy": 0.652,
+    "false_positive_rate": 1.0
+  },
+  "baseline_rule_severity": {
+    "tp": 52,
+    "fp": 15,
+    "fn": 8,
+    "tn": 17,
+    "precision": 0.776,
+    "recall": 0.867,
+    "f1": 0.819,
+    "accuracy": 0.75,
+    "false_positive_rate": 0.469
+  },
+  "confusion_3class": {
+    "BP->BP": 28,
+    "BP->TP": 3,
+    "TP->TP": 60,
+    "FP->TP": 1
+  },
+  "evaluated": 92,
+  "missing": []
+}
