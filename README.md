@@ -55,6 +55,8 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 | qwen2.5:3b, prompt v2 | 0.95 | 0.90 | 0.92 | 6 | 3 |
 | qwen2.5:7b, prompt v3 (corrected inventory) | 0.94 | 0.98 | 0.96 | 1 | 4 |
 | llama3.1:8b, prompt v2 | 0.94 | 1.00 | 0.97 | 0 | 4 |
+| qwen2.5:7b, prompt v4 (who-initiated rule) | 0.97 | 0.98 | 0.98 | 1 | 2 |
+| llama3.1:8b, prompt v4 (who-initiated rule) | 0.95 | 1.00 | 0.98 | 0 | 3 |
 
 **Pipeline design:** asset-inventory context, schema-constrained JSON output, output validation, invalid output defaults to *escalate* (fail-safe), alert data treated as untrusted input, and the model only **suggests**; the analyst decides.
 
@@ -70,6 +72,8 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 - Llama 3.1 8B matched Qwen 2.5 7B exactly on aggregate metrics (F1 0.97) but disagreed on 4 alerts. The same F1 does not mean the same behavior; disagreement between two models can be used to route an alert to human review.
 - Llama applied the policy literally to an internet server responding to the administrator and called it unauthorized. This exposed a gap in the policy wording: it does not distinguish who initiated a connection from who responded.
 - Two-model agreement routing (Qwen 2.5 7B + Llama 3.1 8B, prompt v2): 62 alerts escalated (60 attacks, 2 benign), 26 auto-closed with 0 missed attacks, 4 sent to human review (all benign, including the PowerShell-from-Linux edge case). An analyst looks at 66 of 92 alerts (28% less than escalating everything), 2 more than with a single model, in exchange for requiring two independent models to agree before anything is closed. Savings depend on the benign ratio, which is much higher in production than in this balanced set.
+- Prompt v4 adds an explicit "who initiated the connection" rule based on the Suricata direction field. Qwen fixed 2 benign cases but again closed the Spring Boot health check probe (the same fragile case as v3); Llama reached 0 missed attacks with 0 regressions. The rule did not fix, in Llama, the case it was written for: a new rule does not guarantee the model applies it.
+- With v4, two-model routing sent only 2 alerts to human review, and one of them was the attack Qwen had closed: the second model disagreed, so a real attack reached an analyst instead of being auto-closed. Analyst workload: 63 of 92 alerts (32% less than escalating everything), 0 missed attacks.
 
 **Limitations**
 
