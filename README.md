@@ -69,6 +69,7 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 - Fail-safe verified in practice: in a run where the model server was down, all 92 outputs were invalid and the pipeline escalated every alert (recall 1.0, no attack silently closed).
 - Llama 3.1 8B matched Qwen 2.5 7B exactly on aggregate metrics (F1 0.97) but disagreed on 4 alerts. The same F1 does not mean the same behavior; disagreement between two models can be used to route an alert to human review.
 - Llama applied the policy literally to an internet server responding to the administrator and called it unauthorized. This exposed a gap in the policy wording: it does not distinguish who initiated a connection from who responded.
+- Two-model agreement routing (Qwen 2.5 7B + Llama 3.1 8B, prompt v2): 62 alerts escalated (60 attacks, 2 benign), 26 auto-closed with 0 missed attacks, 4 sent to human review (all benign, including the PowerShell-from-Linux edge case). An analyst looks at 66 of 92 alerts (28% less than escalating everything), 2 more than with a single model, in exchange for requiring two independent models to agree before anything is closed. Savings depend on the benign ratio, which is much higher in production than in this balanced set.
 
 **Limitations**
 
