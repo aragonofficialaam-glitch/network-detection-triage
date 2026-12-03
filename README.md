@@ -107,3 +107,27 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 
 ---
 Built by Andres Aragon as part of a SOC analyst portfolio.
+
+## Microsoft Sentinel deployment
+
+Suricata eve.json events were shipped to a Log Analytics workspace (law-ndt, Canada Central) through the **Azure Monitor Logs Ingestion API** (DCE + DCR + custom table `SuricataEve_CL`) using `scripts/upload_sentinel.py`. 116,447 lab events plus 685 events from a public **Lumma Stealer** PCAP were ingested.
+
+The four detections were deployed as **scheduled analytics rules** (KQL in `detections/sentinel/`):
+
+| Rule | Severity | MITRE | Result |
+|---|---|---|---|
+| DET-01 Port scan | Medium | T1046 | 2 alerts: Nmap top-1000 (1,001 ports) and full scan (~65k ports) from 10.10.10.6 |
+| DET-02 SSH brute force | Medium | T1110 | 1 alert: 23 SSH connections in 2 min (Hydra) from 10.10.10.6 |
+| DET-03 Web scanner | Medium | T1595 | 3 alerts: Nikto (120 and 41 distinct signatures) + Nmap service probes (148) |
+| DET-04 Malware C2 | High | T1071, T1041 | 1 alert: Lumma victim 10.1.21.58, 30 C2 alerts, C2 IPs 153.92.1.49 / 62.72.32.156 |
+
+Each rule maps the attacker/host IP as an entity, exposes custom details (e.g. `C2Alerts`, `ExternalIPs`) and groups alerts into incidents by entity. Hunting query HUNT-01 showed 4.3 MB sent vs 0.28 MB received to 153.92.1.49:443, consistent with data exfiltration (see `docs/incidents/IR-004_lumma_stealer.md`).
+
+### Lessons learned (Sentinel)
+
+- **Ingestion time vs event time:** the Logs Ingestion API drops rows with `TimeGenerated` older than 2 days, so `TimeGenerated` is the upload time and the real time is kept in the event fields. Detections bin on `flow.start` / `timestamp`, never on `TimeGenerated`.
+- **Schema drift is silent:** the table schema was created from a sample with no TLS events, so the `tls` column does not exist and TLS SNI was dropped without any error. One DET-04 domain value is empty because of this.
+- **Verify dates before concluding "no data":** the Lumma PCAP traffic is from 2026-01-27, not the date in the file name.
+- **`dcount()` is an estimate** (HyperLogLog): the full Nmap scan reports ~65,753 distinct ports, more than the 65,535 that exist.
+- **Lookback vs frequency:** a 14-day lookback with a daily run re-alerts on the same data. In production the lookback should match the run frequency to avoid both gaps and duplicates.
+- **Overlapping detections are expected:** DET-03 also fires on the Nmap scan already caught by DET-01; the analyst correlates both incidents by the shared attacker IP.

@@ -1,0 +1,6 @@
+// DET-03 Web vulnerability scanner | Medium | T1595 | every 1d, lookback 1d
+SuricataEve_CL
+| where event_type == "alert"
+| extend Sig = tostring(todynamic(alert).signature), EventTime = todatetime(timestamp)
+| summarize DistinctSigs = dcount(Sig), Alerts = count(), Targets = make_set(dest_ip, 10), SampleSigs = make_set(Sig, 10), FirstSeen = min(EventTime), LastSeen = max(EventTime) by Attacker = src_ip, bin(EventTime, 10m)
+| where DistinctSigs >= 20

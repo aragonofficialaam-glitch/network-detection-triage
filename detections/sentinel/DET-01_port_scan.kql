@@ -1,0 +1,6 @@
+// DET-01 Port scan | Medium | T1046 | every 1d, lookback 14d
+SuricataEve_CL
+| where event_type == "flow"
+| extend FlowStart = todatetime(tostring(todynamic(flow).start))
+| summarize DistinctPorts = dcount(dest_port), Targets = make_set(dest_ip, 10), FirstSeen = min(FlowStart), LastSeen = max(FlowStart) by Attacker = src_ip, bin(FlowStart, 10m)
+| where DistinctPorts >= 100
