@@ -97,14 +97,6 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 - `results/` LLM triage outputs and metrics
 - `scripts/` dataset building, triage, evaluation and comparison scripts
 
-## Roadmap
-
-- [x] Port DET-01..03 to Microsoft Sentinel analytics rules (done, see "Microsoft Sentinel deployment" below)
-- [ ] OWASP LLM Top 10 testing of the triage pipeline
-- [ ] Holdout evaluation with harder cases
-- [ ] Wireshark write-ups for the brute force and web scan
-- [ ] Cloud posture with Prowler on Azure
-
 ---
 Built by Andres Aragon as part of a SOC analyst portfolio.
 
