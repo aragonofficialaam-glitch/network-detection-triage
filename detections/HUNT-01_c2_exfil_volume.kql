@@ -1,0 +1,8 @@
+// HUNT-01 | Data volume between an infected host and its C2 servers (exfiltration check) | MITRE T1041
+// Replace the host and C2 IPs with the values from DET-04.
+SuricataEve_CL
+| where event_type == "flow" and src_ip == "10.1.21.58" and dest_ip in ("153.92.1.49", "62.72.32.156")
+| extend Start = todatetime(flow.start)
+| summarize Flows = count(), BytesOut = sum(tolong(flow.bytes_toserver)), BytesIn = sum(tolong(flow.bytes_toclient)),
+            First = min(Start), Last = max(Start)
+            by dest_ip, dest_port
