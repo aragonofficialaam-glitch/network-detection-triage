@@ -99,7 +99,7 @@ Question asked for every alert: **escalate or close?** (positive = real attack)
 
 ## Roadmap
 
-- [ ] Port DET-01..03 to Microsoft Sentinel analytics rules (entity grouping to merge split time windows)
+- [x] Port DET-01..03 to Microsoft Sentinel analytics rules (done, see "Microsoft Sentinel deployment" below)
 - [ ] OWASP LLM Top 10 testing of the triage pipeline
 - [ ] Holdout evaluation with harder cases
 - [ ] Wireshark write-ups for the brute force and web scan
